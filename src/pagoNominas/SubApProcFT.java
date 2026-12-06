@@ -15,7 +15,6 @@ public class SubApProcFT {
 
         // se comprueba que exista el fichero de manera infinita
             // espera de un segundo entre cada comprobacion
-
         List<String> datosMemoria = null;
         Path rutaFichero = null;
 
@@ -23,6 +22,7 @@ public class SubApProcFT {
         String name_transferencia;
         String num_transferencia;
         String num_hilos;
+
 
         //compruebo los datos que le llegaron
 
@@ -32,21 +32,28 @@ public class SubApProcFT {
             name_transferencia = br.readLine();
             num_transferencia = br.readLine();
             num_hilos = br.readLine();
-            rutaFichero = Path.of(ruta, name_transferencia).toAbsolutePath().normalize();
-            System.out.println(SubApProcFT.class.getName());
-            System.out.println(" --- " + rutaFichero);
-            System.out.println(Files.exists(rutaFichero));
+            //rutaFichero = Path.of(ruta, name_transferencia).toAbsolutePath().normalize();
+
+            //Le asigno la ruta desde donde se ejecuta el proceso
+            if ("./".equals(ruta))
+                rutaFichero = Path.of("src", SubApProcFT.class.getPackageName(), name_transferencia).toAbsolutePath();
+            else
+                rutaFichero = null;
             //compruebo si existe el archivo que me envian por parametro
             while(true){
-                boolean existe = Files.exists(rutaFichero);
+                boolean existe_fich_Transferencia = Files.exists(rutaFichero);
+                boolean existe_fich_Bloqueo = Files.exists(Path.of(ruta));
 
-                System.out.println(existe);
-                System.out.println("Si existe");
-                System.out.println("0_exist");
+                if(existe_fich_Transferencia && !existe_fich_Bloqueo)
+                    break;
+
+                //envio una respuesta a ApPrinc
+                System.out.println(existe_fich_Transferencia);
 
                 //Espera del hilo para no saturar el canal ni la memoria
                 Thread.sleep(1000);
             }
+            System.out.println("continua xq existe");
 
 
         }catch (IllegalArgumentException e){

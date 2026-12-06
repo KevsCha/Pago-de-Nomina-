@@ -30,6 +30,7 @@ public class ApPrinc {
             ruta = "./";
 
         String classPath = System.getProperty("java.class.path");
+        boolean flagGenFT = false;
 
         //Arrancar un proceso "SubApProcFT"
         List<String> comandoProc = List.of("java", "-cp", classPath, SubApProcFT.class.getName(), ruta, name_transferencia, num_transferencias, num_hilos);
@@ -43,7 +44,6 @@ public class ApPrinc {
         try {
             System.out.println(pbProcFT.directory());
             Process procFT = pbProcFT.start();
-           // Process genFT = pbGenFT.start();
             try(BufferedWriter bwProcFT = new BufferedWriter(new OutputStreamWriter(procFT.getOutputStream(), StandardCharsets.UTF_8));
                 BufferedReader brProcFT = new BufferedReader(new InputStreamReader(procFT.getInputStream()))){
                 //enviar los datos por OutputStream
@@ -62,12 +62,36 @@ public class ApPrinc {
                 String linea;
                 while ((linea = brProcFT.readLine()) != null){
                     System.out.println(linea);
-                    if ("0_exist".equals(linea))
-                        System.out.println("sal del programa");
+                    //Recibe la respuesta del otro proceso decidir si corre a SubApGenFT
+                    if ("false".equals(linea) && !flagGenFT){
+                        Process genFT = pbGenFT.start();
+                        try(BufferedWriter bwGenFT = new BufferedWriter(new OutputStreamWriter(genFT.getOutputStream(), StandardCharsets.UTF_8));
+                            BufferedReader brGenFT = new BufferedReader(new InputStreamReader(genFT.getInputStream()))) {
+
+                            bwGenFT.write(ruta);
+                            bwGenFT.newLine();
+                            bwGenFT.write(name_transferencia);
+                            bwGenFT.newLine();
+                            bwGenFT.write(num_transferencias);
+                            bwGenFT.newLine();
+                            bwGenFT.flush();
+
+                            String lineaGen;
+                            while ( (lineaGen = brGenFT.readLine()) != null){
+                                System.out.println(lineaGen);
+                            }
+
+                        }
+                        flagGenFT = true;
+
+                        int codigoSalidaGenFT = genFT.waitFor();
+                    }
                 }
             }
 
-        }catch (IOException e){
+        }catch (InterruptedException e){
+            System.err.println(e.getMessage());
+        } catch (IOException e){
 
             System.err.println(e.getMessage());
         }
