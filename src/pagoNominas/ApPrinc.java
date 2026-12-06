@@ -1,6 +1,7 @@
 package pagoNominas;
 
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Scanner;
 
@@ -18,12 +19,11 @@ public class ApPrinc {
         System.out.println(" ---- Ruta:");
         String ruta = sc.nextLine();
         System.out.println(" ---- Numero de transferencias a generar:");
-        int num_transferencias = sc.nextInt();
+        String num_transferencias = sc.nextLine();
         System.out.println(" ---- Numero de hilos:");
-        int num_hilos = sc.nextInt();
+        String num_hilos = sc.nextLine();
 
 // --> Verificar los datos.
-        //verificacion de datos
         if ("".equals(name_transferencia))
             name_transferencia = "transfer_data";
         if ("".equals(ruta))
@@ -31,14 +31,9 @@ public class ApPrinc {
 
         String classPath = System.getProperty("java.class.path");
 
-        System.out.println("\n---- Clase Path: " + classPath);
-
         //Arrancar un proceso "SubApProcFT"
-        List<String> comandoProc = List.of("java", "-cp", classPath, SubApProcFT.class.getName());
+        List<String> comandoProc = List.of("java", "-cp", classPath, SubApProcFT.class.getName(), ruta, name_transferencia, num_transferencias, num_hilos);
         List<String> comandoGen = List.of("java", "-cp", classPath, SubApGenFT.class.getName());
-
-        System.out.println(comandoProc.toString());
-        System.out.println(comandoGen.toString());
 
         //instancio los processBuilder pasando los arg
         ProcessBuilder pbProcFT = new ProcessBuilder(comandoProc);
@@ -46,9 +41,31 @@ public class ApPrinc {
 
         //Inicio los procesos
         try {
+            System.out.println(pbProcFT.directory());
             Process procFT = pbProcFT.start();
-            Process genFT = pbGenFT.start();
+           // Process genFT = pbGenFT.start();
+            try(BufferedWriter bwProcFT = new BufferedWriter(new OutputStreamWriter(procFT.getOutputStream(), StandardCharsets.UTF_8));
+                BufferedReader brProcFT = new BufferedReader(new InputStreamReader(procFT.getInputStream()))){
+                //enviar los datos por OutputStream
+                bwProcFT.write(ruta);
+                bwProcFT.newLine();
+                bwProcFT.write(name_transferencia);
+                bwProcFT.newLine();
+                bwProcFT.write(num_transferencias);
+                bwProcFT.newLine();
+                bwProcFT.write(num_hilos);
+                bwProcFT.newLine();
+                bwProcFT.flush();
+                bwProcFT.close();
 
+                //Espero la respuesta del proceso SubApProcFT para decidir si abro el otro proceso
+                String linea;
+                while ((linea = brProcFT.readLine()) != null){
+                    System.out.println(linea);
+                    if ("0_exist".equals(linea))
+                        System.out.println("sal del programa");
+                }
+            }
 
         }catch (IOException e){
 
